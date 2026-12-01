@@ -1,0 +1,63 @@
+<?php
+if (!defined('ABSPATH')) { exit; }
+$ativo = self::ativo($c);
+$modos = self::modos(); $fundos = self::fundos();
+$ip = self::ip_atual($c);
+$c['marca'] = $c['marca'] ?: get_bloginfo('name');
+if ((int) $c['fim'] <= time()) { $c['fim'] = 0; }
+$previa = wp_nonce_url(admin_url('admin-post.php?action=pausa_site_previa'), 'pausa_site_previa');
+$campo = static function ($chave, $tipo = 'text', $extra = '') use ($c) {
+    printf('<input type="%s" id="ps-%s" name="pausa[%s]" value="%s" %s>', esc_attr($tipo), esc_attr($chave), esc_attr($chave), esc_attr($c[$chave]), $extra);
+};
+$check = static function ($chave, $rotulo, $ajuda = '') use ($c) {
+    ?><label class="ps-check"><input type="checkbox" name="pausa[<?php echo esc_attr($chave); ?>]" value="1" <?php checked($c[$chave]); ?>><span><strong><?php echo esc_html($rotulo); ?></strong><?php if ($ajuda) { ?><small><?php echo esc_html($ajuda); ?></small><?php } ?></span></label><?php
+};
+?>
+<div class="wrap ps-admin" id="pausa-site-painel">
+    <div class="ps-top"><div><div class="ps-kicker">CONTROLE DE VISIBILIDADE</div><h1>Pausely <span>v1.1.1</span></h1><p>Seu site, no seu ritmo. Prepare tudo antes de publicar.</p></div><a class="ps-btn ps-outline" href="<?php echo esc_url($previa); ?>" target="_blank" rel="noopener"> <span class="dashicons dashicons-visibility"></span> Prévia salva</a></div>
+    <div class="ps-status <?php echo $ativo ? 'is-active' : ''; ?>"><div class="ps-status-icon"><span class="dashicons <?php echo $ativo ? 'dashicons-lock' : 'dashicons-admin-site-alt3'; ?>"></span></div><div><strong><?php echo $ativo ? 'Tela temporária ativa' : 'Site publicado normalmente'; ?></strong><p><?php echo $ativo ? 'Visitantes sem permissão veem a tela configurada.' : 'A tela só será exibida após a ativação.'; ?></p></div><span class="ps-pill"><?php echo $ativo ? '● Em pausa' : '● No ar'; ?></span></div>
+    <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+        <input type="hidden" name="action" value="pausa_site_salvar"><?php wp_nonce_field('pausa_site_salvar'); ?>
+        <div class="ps-tabs" role="group" aria-label="Seções de configuração"><button type="button" class="ps-tab is-current" data-tab="geral">Geral</button><button type="button" class="ps-tab" data-tab="visual">Aparência</button><button type="button" class="ps-tab" data-tab="tempo">Tempo e progresso</button><button type="button" class="ps-tab" data-tab="acesso">Acesso e segurança</button></div>
+        <div class="ps-layout"><div class="ps-secoes">
+            <section class="ps-card ps-section" data-section="geral"><h2><span>01</span> Cenário e conteúdo</h2><p>Escolha o motivo da pausa e personalize a mensagem.</p>
+                <div class="ps-modos"><?php foreach ($modos as $valor => $modo) { ?><label><input type="radio" name="pausa[modo]" value="<?php echo esc_attr($valor); ?>" <?php checked($c['modo'], $valor); ?> data-title="<?php echo esc_attr($modo['titulo']); ?>" data-text="<?php echo esc_attr($modo['texto']); ?>" data-steps="<?php echo esc_attr(implode("\n", $modo['etapas'])); ?>"><span><span class="dashicons <?php echo esc_attr(['manutencao'=>'dashicons-admin-tools','atualizacao'=>'dashicons-update','construcao'=>'dashicons-hammer'][$valor]); ?>"></span><strong><?php echo esc_html($modo['nome']); ?></strong></span></label><?php } ?></div>
+                <label for="ps-marca">Nome / marca <small>Preenchido com o nome do site. Você pode editar.</small></label><?php $campo('marca'); ?>
+                <label for="ps-titulo">Título principal</label><?php $campo('titulo'); ?><div class="ps-sugestoes" data-sugestoes="titulo"></div>
+                <label for="ps-texto">Mensagem</label><textarea id="ps-texto" name="pausa[texto]" rows="4"><?php echo esc_textarea($c['texto']); ?></textarea><div class="ps-sugestoes" data-sugestoes="texto"></div>
+                <label for="ps-rodape">Texto do rodapé</label><?php $campo('rodape'); ?><div class="ps-sugestoes" data-sugestoes="rodape"></div>
+                <label for="ps-contato">E-mail de contato <small>Exibe um link de contato público.</small></label><?php $campo('contato', 'email'); ?>
+                <label for="ps-whatsapp">WhatsApp <small>Com código do país e DDD. Pode usar junto com o e-mail.</small></label><?php $campo('whatsapp', 'tel', 'placeholder="+55 71 99999-9999"'); ?>
+            </section>
+            <section class="ps-card ps-section" data-section="visual"><h2><span>02</span> Identidade visual</h2><p>Escolha uma combinação pronta ou crie a sua.</p>
+                <div class="ps-paletas"><?php foreach ($fundos as $valor => $fundo) { if (!$fundo[1]) { continue; } ?><label><input type="radio" name="pausa[fundo]" value="<?php echo esc_attr($valor); ?>" <?php checked($c['fundo'], $valor); ?>><span><i style="background:linear-gradient(135deg,<?php echo esc_attr($fundo[1]); ?>,<?php echo esc_attr($fundo[2]); ?>)"></i><?php echo esc_html($fundo[0]); ?></span></label><?php } ?></div>
+                <div class="ps-custom"><?php foreach (['solido'=>'Cor sólida','gradiente'=>'Gradiente personalizado','imagem'=>'Imagem de fundo'] as $valor => $nome) { ?><label><input type="radio" name="pausa[fundo]" value="<?php echo esc_attr($valor); ?>" <?php checked($c['fundo'], $valor); ?>> <?php echo esc_html($nome); ?></label><?php } ?></div>
+                <div class="ps-colors"><?php foreach (['cor1'=>'Fundo 1','cor2'=>'Fundo 2','destaque'=>'Destaque','cor_texto'=>'Texto'] as $chave => $nome) { ?><label for="ps-<?php echo esc_attr($chave); ?>"><?php echo esc_html($nome); ?><?php $campo($chave, 'color'); ?></label><?php } ?></div>
+                <p class="ps-hint">As cores de fundo personalizadas são usadas nos modos sólido, gradiente e imagem. Ao escolher Neve, ajuste o texto para uma cor escura.</p>
+                <label for="ps-fonte">Tipografia</label><select id="ps-fonte" name="pausa[fonte]"><?php foreach (['sistema'=>'Sistema — moderna','sans'=>'Arial / sans-serif','serif'=>'Georgia — editorial','mono'=>'Monoespaçada'] as $v => $n) { ?><option value="<?php echo esc_attr($v); ?>" <?php selected($c['fonte'], $v); ?>><?php echo esc_html($n); ?></option><?php } ?></select>
+                <?php foreach (['logo'=>'Logotipo','imagem'=>'Imagem de fundo'] as $chave => $nome) { $url = $c[$chave] ? wp_get_attachment_image_url((int) $c[$chave], 'medium') : ''; ?><div class="ps-media"><label><?php echo esc_html($nome); ?></label><input type="hidden" name="pausa[<?php echo esc_attr($chave); ?>]" value="<?php echo esc_attr($c[$chave]); ?>"><img alt="Imagem selecionada" <?php if ($url) { ?>src="<?php echo esc_url($url); ?>"<?php } else { ?>hidden<?php } ?>><div><button type="button" class="ps-btn ps-outline ps-media-add">Selecionar imagem</button> <button type="button" class="button-link-delete ps-media-remove">Remover</button></div></div><?php } ?>
+                <label for="ps-sobreposicao">Escurecimento da imagem (%)</label><?php $campo('sobreposicao', 'number', 'min="0" max="95"'); ?>
+            </section>
+            <section class="ps-card ps-section" data-section="tempo"><h2><span>03</span> Tempo e progresso</h2><p>O progresso automático é uma estimativa baseada no tempo, não nas tarefas reais.</p>
+                <label for="ps-fim">Publicar automaticamente em <small>Horário de São Paulo (America/Sao_Paulo). Aceita horários futuros no mesmo dia.</small></label><input type="datetime-local" id="ps-fim" name="pausa[fim]" value="<?php echo esc_attr($c['fim'] ? self::formatar_data('Y-m-d\TH:i', $c['fim']) : ''); ?>"><button type="button" class="button-link ps-clear-date">Limpar data</button>
+                <?php if ($ativo && $c['inicio']) { ?><p class="ps-hint">Início: <?php echo esc_html(self::formatar_data('d/m/Y H:i', $c['inicio'])); ?></p><?php } ?>
+                <?php $check('contador', 'Mostrar contador regressivo', 'Aparece quando uma data futura estiver configurada.'); ?>
+                <?php $check('previsao', 'Mostrar previsão de retorno', 'Exibe apenas a data, abaixo do progresso, quando o contador estiver desligado.'); ?>
+                <label for="ps-indicador">Indicador visual</label><select name="pausa[indicador]" id="ps-indicador"><?php foreach (['barra'=>'Barra com porcentagem','circular'=>'Círculo com porcentagem','spinner'=>'Animação contínua','nenhum'=>'Nenhum'] as $v => $n) { ?><option value="<?php echo esc_attr($v); ?>" <?php selected($c['indicador'], $v); ?>><?php echo esc_html($n); ?></option><?php } ?></select>
+                <label for="ps-progresso">Progresso manual (%) <small>Usado apenas quando não há encerramento agendado.</small></label><?php $campo('progresso', 'number', 'min="0" max="100"'); ?>
+                <?php $check('mensagens', 'Mostrar mensagens de andamento', 'Até três mensagens visíveis, renovadas a cada quatro segundos.'); ?>
+                <label for="ps-etapas">Mensagens personalizadas <small>Uma por linha. Deixe vazio para usar as mensagens do cenário.</small></label><textarea id="ps-etapas" name="pausa[etapas]" rows="5"><?php echo esc_textarea($c['etapas']); ?></textarea><div class="ps-sugestoes" data-sugestoes="etapas"></div>
+            </section>
+            <section class="ps-card ps-section" data-section="acesso"><h2><span>04</span> Acesso e segurança</h2><p>Permita que pessoas específicas naveguem no site durante a pausa.</p>
+                <?php $check('cloudflare', 'Detectar IP via Cloudflare', 'Ative se o domínio usa proxy Cloudflare. O IP só será aceito de redes Cloudflare verificadas. Salve para atualizar a detecção.'); ?>
+                <div class="ps-ip"><div><small>IP DETECTADO</small><strong id="ps-ip-atual"><?php echo esc_html($ip ?: 'Indisponível'); ?></strong></div><button type="button" class="ps-btn ps-outline" id="ps-add-ip" data-ip="<?php echo esc_attr($ip); ?>" <?php disabled(!$ip); ?>>+ Adicionar meu IP</button></div>
+                <label for="ps-ips">IPs autorizados <small>IPv4 ou IPv6, um por linha. Remova uma linha para revogar o acesso.</small></label><textarea id="ps-ips" name="pausa[ips]" rows="6" spellcheck="false" placeholder="203.0.113.10"><?php echo esc_textarea(implode("\n", (array) $c['ips'])); ?></textarea>
+                <?php $check('bloquear_api', 'Restringir REST API, AJAX e XML-RPC', 'Recomendado para ocultar conteúdo. Pode afetar integrações, webhooks e serviços externos durante a pausa.'); ?>
+                <div class="ps-note"><strong>Proteção contra bloqueio</strong><p>Administradores autenticados sempre têm acesso. A tela de login permanece disponível. IPs podem mudar ou ser compartilhados por várias pessoas.</p></div>
+            </section>
+        </div><aside class="ps-side"><div class="ps-card ps-preview-card"><div class="ps-mini-head"><strong>Prévia visual</strong><span>Simulação</span></div><div class="ps-mini" id="ps-mini"><span class="ps-mini-brand" id="ps-mini-brand"><?php echo esc_html(get_bloginfo('name')); ?></span><span class="ps-mini-icone dashicons dashicons-admin-tools" id="ps-mini-icone" aria-hidden="true"></span><strong id="ps-mini-title">Voltamos em breve.</strong><p id="ps-mini-text">Estamos cuidando de alguns detalhes.</p><span id="ps-mini-contador" hidden></span><div class="ps-mini-progress" id="ps-mini-progress"><i></i></div><div id="ps-mini-label"></div><span id="ps-mini-previsao" hidden></span><span id="ps-mini-contato" hidden></span><span id="ps-mini-rodape" hidden></span></div><p>Salve para abrir a prévia completa, incluindo contador, logo e animações.</p><a href="<?php echo esc_url($previa); ?>" class="ps-btn ps-outline" target="_blank" rel="noopener">Abrir prévia completa ↗</a></div><div class="ps-card ps-note-card"><h3>Antes de ativar</h3><p>Limpe o cache de página e configure o CDN para não armazenar respostas enquanto a pausa estiver ativa. Teste em uma janela anônima.</p><p>O plugin não protege arquivos estáticos nem substitui autenticação no servidor.</p></div></aside></div>
+        <div class="ps-actions"><span>Alterações só são aplicadas após salvar.</span><div><button class="ps-btn ps-outline" name="intencao" value="salvar">Salvar configurações</button><?php if ($ativo) { ?><a class="ps-btn ps-stop" href="<?php echo esc_url(wp_nonce_url(admin_url('admin-post.php?action=pausa_site_desligar'), 'pausa_site_desligar')); ?>">Desativar e publicar</a><?php } else { ?><button class="ps-btn ps-primary" name="intencao" value="ativar">Salvar e ativar pausa</button><?php } ?></div></div>
+    </form>
+</div>
+
+<script type="application/json" id="ps-sugestoes-dados"><?php echo wp_json_encode($modos, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
