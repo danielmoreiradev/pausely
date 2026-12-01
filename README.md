@@ -1,6 +1,37 @@
+<div align="center">
+
 # Pausely
 
+**Manutenção, atualização e controle de acesso para WordPress.**
+
+[![WordPress](https://img.shields.io/badge/WordPress-6.2%2B-21759B?style=flat-square&logo=wordpress&logoColor=white)](https://wordpress.org/)
+[![PHP](https://img.shields.io/badge/PHP-7.4%2B-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net/)
+[![Licença](https://img.shields.io/badge/Licen%C3%A7a-GPL--2.0-398344?style=flat-square)](LICENSE)
+![Versão](https://img.shields.io/badge/Vers%C3%A3o-1.1.1-2563eb?style=flat-square)
+
+</div>
+
 Plugin WordPress para controlar a visibilidade do site durante manutenções, atualizações e construções.
+
+## Demonstração
+
+### Tela pública
+
+Exemplo de tela de atualização, com gradiente, indicador de progresso, mensagens de andamento e opções de contato.
+
+<p align="center">
+  <img src="docs/imagens/tela-publica.webp" alt="Tela de atualização do Pausely" width="800">
+</p>
+
+### Painel administrativo
+
+Configuração de cenário, conteúdo, sugestões de texto e prévia visual.
+
+<p align="center">
+  <img src="docs/imagens/painel.webp" alt="Painel de configuração do plugin" width="618">
+</p>
+
+*Capturas da versão anterior à mudança de identidade visual; os recursos ilustrados foram preservados no Pausely.*
 
 ## Recursos
 
